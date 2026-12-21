@@ -4,7 +4,7 @@ name: Keep Supabase active
 # This calls the public ping() function once a week (and can be started manually).
 on:
   schedule:
-    - cron: '17 5 * * 1'
+    - cron: '0 3 * * *'
   workflow_dispatch:
 
 jobs:

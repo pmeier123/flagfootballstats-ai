@@ -98,6 +98,8 @@ export interface Game {
   venue: string | null;
   status: GameStatus;
   ticker_token: string;
+  /** Archived games are left out of the legacy CSV export. Missing means not archived. */
+  archived?: boolean;
   updated_at: number;
 }
 

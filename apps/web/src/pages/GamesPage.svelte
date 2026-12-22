@@ -44,6 +44,13 @@
     download(`comments-${day}.csv`, csvs.comments, 'text/csv');
   }
 
+  async function toggleArchive(gameId: string, archived: boolean) {
+    if (!app.user) return;
+    await store.setGameArchived(gameId, archived, app.user.role);
+    await refreshLists();
+    void syncNow();
+  }
+
   const may = (gameId: string) => {
     const g = app.games.find((x) => x.id === gameId);
     return !!g && !!app.user && canRecord({ game: g, userId: app.user.id, role: app.user.role, assignments }).ok;
@@ -77,7 +84,7 @@
 
 {#if app.games.length}
   <div class="row" style="margin-top:1rem">
-    <button type="button" onclick={exportLegacy} data-testid="export-legacy">Alle Spiele als CSV (Offense, Defense, Kommentare)</button>
+    <button type="button" onclick={exportLegacy} data-testid="export-legacy">CSV aller nicht archivierten Spiele (Offense, Defense, Kommentare)</button>
   </div>
 {/if}
 
@@ -89,12 +96,13 @@
           <b>{teamName(g.opponent_team_id)}</b>
           <div class="small muted">{dateLabel(g.date)} · {occasionLabel(g.occasion)}{g.venue ? ` · ${g.venue}` : ''}</div>
         </div>
-        <span class="tag">{STATUS_LABEL[g.status]}</span>
+        <span class="row small">{#if g.archived}<span class="tag">archiviert</span>{/if}<span class="tag">{STATUS_LABEL[g.status]}</span></span>
       </div>
       <div class="row" style="margin-top:.5rem">
         {#if may(g.id)}<a class="btn primary" href={href(`capture/${g.id}`)} data-testid="go-capture">Erfassen</a>{/if}
         <a class="btn" href={href(`preview/${g.id}`)}>Ticker-Vorschau</a>
         {#if isAdmin}<a class="btn" href={href(`game/${g.id}`)} data-testid="go-game">Details</a>{/if}
+        {#if isAdmin}<button type="button" onclick={() => toggleArchive(g.id, !g.archived)} data-testid="archive-toggle">{g.archived ? 'Aus dem Archiv holen' : 'Archivieren'}</button>{/if}
       </div>
     </div>
   {:else}

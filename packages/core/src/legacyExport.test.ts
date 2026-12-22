@@ -93,6 +93,18 @@ describe('legacy export round trip (legacy CSV -> import -> export)', () => {
     expect(diffs).toHaveLength(30);
   });
 
+  it('leaves archived games out of the export, with their plays', () => {
+    const mainz = bundle.games.find((g) => bundle.teams.find((t) => t.id === g.opponent_team_id)?.name === 'Mainz Legionaries')!;
+    const out = buildLegacyCsvs({
+      games: bundle.games.map((g) => (g.id === mainz.id ? { ...g, archived: true } : g)),
+      events: bundle.events, players, teams: bundle.teams
+    });
+    expect(out.counts).toEqual({ offense: 128 - 40, defense: 140 - 54, comments: 11 });
+    expect(out.offense).not.toContain('Mainz Legionaries');
+    expect(out.defense).not.toContain('Mainz Legionaries');
+    expect(out.comments).toContain('Foulnaufgehoben');
+  });
+
   it('matches all legacy comments (the 1 "default" placeholder row is not a comment)', () => {
     const legacy = records(comments).filter((r, i) => i === 0 || r[0] !== 'default');
     expect(cellDiffs(legacy, records(exported.comments))).toEqual([]);

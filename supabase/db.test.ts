@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 const migration = readFileSync(fileURLToPath(new URL('./migrations/0001_init.sql', import.meta.url)), 'utf8');
 const migration2 = readFileSync(fileURLToPath(new URL('./migrations/0002_game_day_roster.sql', import.meta.url)), 'utf8');
+const migration3 = readFileSync(fileURLToPath(new URL('./migrations/0003_game_archive.sql', import.meta.url)), 'utf8');
 
 const STUB = `
   create schema auth;
@@ -40,6 +41,7 @@ beforeAll(async () => {
   await db.exec(STUB);
   await db.exec(migration);
   await db.exec(migration2);
+  await db.exec(migration3);
   for (const [name, email] of [['admin', 'a@x.de'], ['typist', 't@x.de'], ['other', 'o@x.de'], ['viewer', 'v@x.de']]) {
     const r = await db.query<{ id: string }>(`insert into auth.users (email) values ($1) returning id`, [email]);
     ids[name!] = r.rows[0]!.id;
@@ -248,5 +250,27 @@ describe('migration 0002', () => {
     );
     expect(cols.rows).toEqual([]);
     await old.close();
+  });
+});
+
+describe('archived games', () => {
+  it('the archived flag is stored, pulled and defaults to false', async () => {
+    await as('admin');
+    await rpc('push_rows', 'games', [
+      { id: 'ga', opponent_team_id: 'opp', date: '2026-10-01', occasion: 'other', venue: null, status: 'finished', ticker_token: 'TA', updated_at: 100, archived: true }
+    ]);
+    await rpc('push_rows', 'games', [
+      { id: 'gb', opponent_team_id: 'opp', date: '2026-10-02', occasion: 'other', venue: null, status: 'finished', ticker_token: 'TB', updated_at: 100 }
+    ]);
+    const pulled = await rpc<{ rows: { games: { id: string; archived: boolean }[] } }>('pull_rows', 0);
+    const flags = Object.fromEntries(pulled.rows.games.map((g) => [g.id, g.archived]));
+    expect(flags.ga).toBe(true);
+    expect(flags.gb).toBe(false);
+    // Unarchiving through the normal game write path, newer timestamp wins.
+    await rpc('push_rows', 'games', [
+      { id: 'ga', opponent_team_id: 'opp', date: '2026-10-01', occasion: 'other', venue: null, status: 'finished', ticker_token: 'TA', updated_at: 200, archived: false }
+    ]);
+    const after = await db.query<{ archived: boolean }>(`select archived from public.games where id = 'ga'`);
+    expect(after.rows[0]!.archived).toBe(false);
   });
 });

@@ -106,7 +106,11 @@ export function buildLegacyCsvs(input: LegacyExportInput): LegacyCsvs {
     return { opponent, occasion: g ? OCCASION[g.occasion] : 'default' };
   };
 
-  const plays = effectivePlays(input.events).sort((a, b) => a.client_ts - b.client_ts);
+  // Archived games are left out entirely, with their plays and comments.
+  const live = new Set(input.games.filter((g) => !g.archived).map((g) => g.id));
+  const events = input.events.filter((e) => live.has(e.game_id));
+
+  const plays = effectivePlays(events).sort((a, b) => a.client_ts - b.client_ts);
   const offense: (string | number)[][] = [];
   const defense: (string | number)[][] = [];
   for (const p of plays) {
@@ -143,7 +147,7 @@ export function buildLegacyCsvs(input: LegacyExportInput): LegacyCsvs {
     }
   }
 
-  const comments = effectiveComments(input.events)
+  const comments = effectiveComments(events)
     .sort((a, b) => a.client_ts - b.client_ts)
     .map((c) => [c.text, formatLegacyTimestamp(c.client_ts), 'x']);
 

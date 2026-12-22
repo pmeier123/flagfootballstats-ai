@@ -186,10 +186,21 @@ export class Store {
       venue: input.venue?.trim() || null,
       status: existing?.status ?? 'planned',
       ticker_token: existing?.ticker_token ?? generateToken(),
+      archived: existing?.archived ?? false,
       updated_at: this.now()
     };
     await this.games.put({ ...game, dirty: 1 });
     return game;
+  }
+
+  /** Archived games stay in the app but are left out of the legacy CSV export. Admins only. */
+  async setGameArchived(gameId: string, archived: boolean, role: Role): Promise<Game> {
+    if (role !== 'admin') throw new ValidationError({ archived: 'Nur Admins können Spiele archivieren' });
+    const g = await this.games.get(gameId);
+    if (!g) throw new ValidationError({ id: 'Spiel nicht gefunden' });
+    const next = { ...strip(g), archived, updated_at: this.now() } as Game;
+    await this.games.put({ ...next, dirty: 1 });
+    return next;
   }
 
   async setGameStatus(gameId: string, to: GameStatus, role: Role): Promise<Game> {

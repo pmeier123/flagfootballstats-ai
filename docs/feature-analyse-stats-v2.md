@@ -51,7 +51,7 @@ Kopf-Felder:
 Eventtype (Radio, Tabelle `eventtypes-offense`, sortiert nach Rank; Default Pass):
 `Pass(1), Run(2), Sack(3), Throwaway(4), Dead snap(5), Foul committed(6), Foul drawn(7)`
 
-**Verifizierte Feld-Matrix Offense** (Normalmodus, d. h. kein Extra-Point-Try aktiv). ✱ = Pflicht, ○ = sichtbar/optional, – = nicht sichtbar. Alle Pfade wurden in der UI durchgeklickt und mit „Save Event" auf Validierungsfehler geprüft (Schreibzugriff dabei blockiert).
+**Verifizierte Feld-Matrix Offense** (Normalmodus, d. h. kein Extra-Point-Try aktiv). ✱ = Pflicht, ○ = sichtbar/optional, – = nicht sichtbar. Alle Pfade wurden in der UI durchgeklickt und mit „Save event" auf Validierungsfehler geprüft (Schreibzugriff dabei blockiert).
 
 | Pfad | Player | Pass result | Incomplete reason | Air Yards | Yards after catch | Yards run | Flag pulls missed | Yards lost | Foul | Foul Yards | Result (Optionen) |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -73,7 +73,7 @@ Weitere Regeln Offense:
 - Result-Radio hat einen Papierkorb-Button (erscheint, sobald ein Wert gesetzt ist), um die Auswahl zu entfernen.
 - Ein Spielzug ist speicherbar, sobald alle ✱-Felder des Pfads gefüllt sind (Beispiele verifiziert: Sack › -5 ohne alles andere; Throwaway/Dead snap ohne jede Eingabe; Foul committed › Illegaler Kontakt ohne Player).
 
-Buttons: **Save Event** (validiert → speichert → Reset), **Clear Event** (setzt alle Eventfelder zurück, Eventtype → Pass).
+Buttons: **Save event** (validiert → speichert → Reset), **Clear event** (setzt alle Eventfelder zurück, Eventtype → Pass).
 
 #### 2b) Tab DEFENSE
 Kopf-Felder:
@@ -116,15 +116,15 @@ Wird als **Result** eines Events `Touchdown` oder `pick-6` (oder `XP Retry`) ges
 - Der XP-Modus ist **nicht an Offense/Defense-Zugehörigkeit gebunden**: Ein Defense-TD (Gegner-TD) setzt ebenfalls den Modus, dann zeigt die Defense `allowed/prevented`.
 
 #### 2d) Persistenter Browser-State (UX-Komfort)
-localStorage-Schlüssel (pro App): `occasion-state`, `opponent-state`, `typist-state` (gesetzt bei **Continue**), `last-result`, `current-qb-state`, `offense-lineup-state`, `defense-lineup-state`, `current-blitzer-state` (gesetzt bei erfolgreichem **Save Event**). → Aufstellung muss nicht bei jedem Play neu gewählt werden.
+localStorage-Schlüssel (pro App): `occasion-state`, `opponent-state`, `typist-state` (gesetzt bei **Continue**), `last-result`, `current-qb-state`, `offense-lineup-state`, `defense-lineup-state`, `current-blitzer-state` (gesetzt bei erfolgreichem **Save event**). → Aufstellung muss nicht bei jedem Play neu gewählt werden.
 
 *Beobachtung:* Der gemerkte Zustand enthält Altlasten aus einer früheren Saison: Offense-Lineup `17,27,36,10,0`, Defense-Lineup `21,52,3T,8T,42`, QB „0 Nils Heidingsfeld", Blitzer „3T Paul Heidenreich" – **keine dieser Personen existiert im aktuellen Kader**. Das Lineup-Feld ist damit vorbelegt und besteht die Pflichtprüfung, ohne dass ein echter Spieler gewählt wurde (der Player-Dropdown ist dann leer). → Neukonzept: Referenzen gegen aktuellen Kader validieren.
 
 #### 2d-2) Reset-Verhalten und Datenhygiene-Bugs (verifiziert)
-- **Clear Event** setzt zurück: Eventtype (→ Pass bzw. Target), Player, Pass result, Air/YAC/Run-Yards, Flag pulls missed, Result, Incomplete reason, Sack-Yards, Target result. **Nicht** zurückgesetzt: `foul` (gemeinsames Feld für Offense *und* Defense!) und `foul-yards`. Folge: Ein zuvor gewählter Foul-Wert bleibt aktiv, wird im nächsten Foul-Event ggf. unsichtbar übernommen (Pflichtprüfung „Foul" gilt dann als erfüllt, obwohl nichts sichtbar gewählt ist – in Defense verifiziert).
+- **Clear event** setzt zurück: Eventtype (→ Pass bzw. Target), Player, Pass result, Air/YAC/Run-Yards, Flag pulls missed, Result, Incomplete reason, Sack-Yards, Target result. **Nicht** zurückgesetzt: `foul` (gemeinsames Feld für Offense *und* Defense!) und `foul-yards`. Folge: Ein zuvor gewählter Foul-Wert bleibt aktiv, wird im nächsten Foul-Event ggf. unsichtbar übernommen (Pflichtprüfung „Foul" gilt dann als erfüllt, obwohl nichts sichtbar gewählt ist – in Defense verifiziert).
 - **Eventtype-Wechsel ohne Clear** setzt abhängige Felder **nicht** zurück: Wechsel Pass › Catch › Air Yards 10 → Run → zurück zu Pass zeigt wieder „Catch / Air Yards 10". Beim Wechsel zu Run mit altem Pass result „Incomplete" erscheinen sogar „Incomplete reason" und zwei Result-Gruppen gleichzeitig. Beim Speichern werden **alle** Feldwerte (auch unsichtbare/veraltete) mitgeschrieben → potenziell inkonsistente Datensätze (z. B. Run-Event mit `pass-result=Catch`).
 - Offense und Defense teilen sich Felder gleichen Namens (`foul`, `result`, `incomplete-reason`, `player`) in **einem** Formular; Werte „lecken" zwischen den Tabs.
-- „Save Event" validiert das gesamte Formular. Ist alles gültig, wird sofort geschrieben – es gibt **keine Bestätigung und kein Undo**.
+- „Save event" validiert das gesamte Formular. Ist alles gültig, wird sofort geschrieben – es gibt **keine Bestätigung und kein Undo**.
 
 #### 2e) Speichern (Schreibpfad)
 Event wird mit **Zeitstempel (Client-Zeit, de-DE `dd.MM.yyyy, HH:mm` – nur Minutengenauigkeit!)** als neue Zeile in Google Sheet **`offense`** bzw. **`defense`** geschrieben. Leere Werte werden als Literal `default` gespeichert; numerische Defaults als `"0"`. Alle Werte Strings.
@@ -226,7 +226,7 @@ Budibase-Login (E-Mail + Passwort), Profile, Passwort ändern, Portal, Logout. D
 - Extra-Point-Folgeflow (1XP/2XP, Retry; Offense made/missed, Defense allowed/prevented)
 - Live-Spielstand + Score-Detail-Liste
 - Kommentare
-- „Zuletzt gespeichertes Event"-Anzeige, Clear Event
+- „Zuletzt gespeichertes Event"-Anzeige, Clear event
 
 **Soll (Verbesserungen aus der Analyse):**
 - Echte Entities: Season/Tournament → Game → Drive → Play (Event) mit stabilen IDs, ms-genauem Zeitstempel, Halbzeit/Quarter-Marker

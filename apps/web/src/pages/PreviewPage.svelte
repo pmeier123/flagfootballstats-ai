@@ -1,6 +1,6 @@
 <script lang="ts">
   import { buildTickerModel, type GameEvent } from '@ffs/core';
-  import { app, lookupPlayer, store, ownTeam, teamName } from '../lib/app.svelte';
+  import { app, engine, lookupPlayer, store, ownTeam, teamName } from '../lib/app.svelte';
   import { dateLabel, occasionLabel } from '../lib/format';
   import { href } from '../lib/router.svelte';
   import TickerView from '../components/TickerView.svelte';
@@ -11,15 +11,25 @@
   let lastUpdate = $state<number | null>(null);
   let game = $derived(app.games.find((g) => g.id === gameId));
 
+  // Events recorded on another device only reach this device's local store after a pull.
+  async function pull() {
+    await engine.pullGame(gameId);
+    await load();
+  }
+
   async function load() {
     events = await store.eventsOf(gameId);
     lastUpdate = Date.now();
   }
 
   $effect(() => {
-    void load();
-    const t = setInterval(() => void load(), 2000);
-    return () => clearInterval(t);
+    void pull();
+    const local = setInterval(() => void load(), 2000);
+    const remote = setInterval(() => void pull(), 10000);
+    return () => {
+      clearInterval(local);
+      clearInterval(remote);
+    };
   });
 
   let ownName = $derived(ownTeam()?.name ?? 'Emperors');

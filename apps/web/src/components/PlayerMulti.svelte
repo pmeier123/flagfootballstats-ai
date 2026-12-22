@@ -37,8 +37,8 @@
         <p class="muted">No players on the field.</p>
       {/each}
     </div>
-    <div class="row dialog-actions">
-      <button type="button" class="primary" data-testid="{testid}-ok" onclick={() => (open = false)}>OK</button>
+    <div class="dialog-actions">
+      <button type="button" class="primary block" data-testid="{testid}-ok" onclick={() => (open = false)}>OK</button>
     </div>
   </Dialog>
 {/if}

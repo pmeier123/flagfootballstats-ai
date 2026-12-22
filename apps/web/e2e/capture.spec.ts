@@ -121,7 +121,8 @@ for (const vp of [{ name: 'iPhone 15', width: 393, height: 659 }, { name: 'small
     await page.getByTestId('qb').selectOption({ label: '#54 Oskar Küsgen' });
 
     const fits = async (label: string) => {
-      const card = await page.locator('.capture-form').boundingBox();
+      // The score header and lineup card also carry .capture-form; measure the play form that holds the save bar.
+      const card = await page.locator('.capture-form', { has: page.getByTestId('save') }).boundingBox();
       expect(card!.y + card!.height, `${label}: whole form inside viewport`).toBeLessThanOrEqual(vp.height);
       const save = await page.getByTestId('save').boundingBox();
       expect(save, label).not.toBeNull();

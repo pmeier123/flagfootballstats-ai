@@ -90,7 +90,9 @@
         if (p.data.xp_result) return false;
         return evaluateDraft(p.data as Draft, { xp: false }).warnings.some((w) => w.code === 'no_result');
       }).length;
-      finishDialog = finishWarnings(events, without, await store.countPending(gameId));
+      // Without a server connection nothing is ever sent, so "not yet confirmed on the server" does not apply.
+      const unsynced = app.backendConfigured ? await store.countPending(gameId) : 0;
+      finishDialog = finishWarnings(events, without, unsynced);
       if (!finishDialog.hasWarnings) { finishDialog = null; return status(to, true); }
       return;
     }

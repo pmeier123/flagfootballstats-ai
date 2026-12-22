@@ -259,7 +259,9 @@
 
     <div class="card capture-form">
       <div class="cap-head">
-        <div class="score" data-testid="score">{names.own.split(' ').at(-1)} {score.own} : {score.opp} {names.opp.split(' ').at(-1)}</div>
+        <span class="team own">{names.own.split(' ').at(-1)}</span>
+        <span class="score" data-testid="score">{score.own} : {score.opp}</span>
+        <span class="team opp">{names.opp.split(' ').at(-1)}</span>
       </div>
       {#if app.sync.state === 'error'}<div class="small err" data-testid="sync-message">{app.sync.message}</div>{/if}
 
@@ -358,10 +360,14 @@
           <button type="button" class="chip" aria-pressed={lineupDraft.includes(p.id)} data-testid="lineup-{p.number}" onclick={() => toggleLineup(p.id)}>#{p.number} {p.name}</button>
         {/each}
       </div>
-      <p class:err={lineupDraft.length !== 5}>{lineupDraft.length} selected{lineupDraft.length !== 5 ? ' (usually 5)' : ''}</p>
-      <div class="row dialog-actions">
-        <button type="button" class="primary" onclick={applyLineup} data-testid="lineup-ok">Apply</button>
-        <button type="button" onclick={() => (lineupOpen = false)}>Cancel</button>
+      <div class="dialog-actions">
+        <p class="lineup-count" class:warn={lineupDraft.length !== 5} data-testid="lineup-count">
+          {lineupDraft.length} selected{lineupDraft.length !== 5 ? ' (usually 5)' : ''}
+        </p>
+        <div class="row">
+          <button type="button" class="primary grow" onclick={applyLineup} data-testid="lineup-ok">Apply</button>
+          <button type="button" onclick={() => (lineupOpen = false)}>Cancel</button>
+        </div>
       </div>
     </Dialog>
   {/if}

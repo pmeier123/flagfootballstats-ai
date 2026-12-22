@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { canRecord, type TypistAssignment } from '@ffs/core';
+  import { buildLegacyCsvs, canRecord, type TypistAssignment } from '@ffs/core';
   import { ValidationError } from '@ffs/data';
   import { app, refreshLists, store, syncNow, teamName } from '../lib/app.svelte';
-  import { dateLabel, OCCASIONS, occasionLabel, STATUS_LABEL } from '../lib/format';
+  import { dateLabel, download, OCCASIONS, occasionLabel, STATUS_LABEL } from '../lib/format';
   import { go, href } from '../lib/router.svelte';
 
   let opponent = $state('');
@@ -34,6 +34,16 @@
     }
   }
 
+  /** Offense, defense and comments of all games in the legacy layout, for the existing Google Sheet. */
+  async function exportLegacy() {
+    const events = (await Promise.all(app.games.map((g) => store.eventsOf(g.id)))).flat();
+    const csvs = buildLegacyCsvs({ games: app.games, events, players: app.players, teams: app.teams });
+    const day = new Date().toISOString().slice(0, 10);
+    download(`offense-${day}.csv`, csvs.offense, 'text/csv');
+    download(`defense-${day}.csv`, csvs.defense, 'text/csv');
+    download(`comments-${day}.csv`, csvs.comments, 'text/csv');
+  }
+
   const may = (gameId: string) => {
     const g = app.games.find((x) => x.id === gameId);
     return !!g && !!app.user && canRecord({ game: g, userId: app.user.id, role: app.user.role, assignments }).ok;
@@ -62,6 +72,12 @@
       <label class="field"><span>Ort (optional)</span><input bind:value={venue} /></label>
     </div>
     <button type="button" class="primary" onclick={create} data-testid="g-create">Spiel anlegen</button>
+  </div>
+{/if}
+
+{#if app.games.length}
+  <div class="row" style="margin-top:1rem">
+    <button type="button" onclick={exportLegacy} data-testid="export-legacy">Alle Spiele als CSV (Offense, Defense, Kommentare)</button>
   </div>
 {/if}
 

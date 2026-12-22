@@ -185,6 +185,7 @@
     <button type="button" class="primary" onclick={save} data-testid="setup-save">Speichern</button>
     <label class="btn" style="display:inline-flex;align-items:center">CSV importieren<input type="file" accept=".csv,text/csv" hidden onchange={pickCsv} data-testid="setup-csv-input" /></label>
     <button type="button" onclick={exportCsv}>CSV exportieren</button>
+    {#if message}<span class="small" data-testid="setup-status" style="align-self:center">{message}</span>{/if}
   </div>
   <p class="small muted">Rollen: 1 = höchste Priorität, 2 = Backup, 9 = nicht vorgesehen. Pro Rolle gibt es keine Anzahl-Vorgabe.</p>
 {/if}

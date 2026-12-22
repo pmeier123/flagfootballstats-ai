@@ -90,11 +90,11 @@
   <div class="card">
     <h2 style="margin-top:0">Anmelden</h2>
     <label class="field"><span>E-Mail</span><input type="email" bind:value={email} /></label>
-    <button type="button" class="primary" onclick={login}>Login-Link senden</button>
-    <hr />
-    <h3 style="margin:.5rem 0">Mit Passwort anmelden</h3>
     <label class="field"><span>Passwort</span><input type="password" autocomplete="current-password" bind:value={password} /></label>
     <button type="button" class="primary" onclick={loginWithPassword} disabled={!email.trim() || !password}>Anmelden</button>
+    <hr />
+    <p class="muted">Ohne Passwort: Login-Link per E-Mail anfordern.</p>
+    <button type="button" onclick={login} disabled={!email.trim()}>Login-Link per E-Mail senden</button>
   </div>
 {/if}
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import {
     applyChange, canRecord, clearedDraft, computeScore, effectiveComments, effectivePlays, emptyDraft, evaluateDraft,
     extraPointState, extraPointStateBefore, gameClock, mergeGameDay, playSentence, playSummary, pruneLineup,
@@ -183,6 +183,15 @@
     drafts[unit] = clearedDraft($state.snapshot(drafts[unit]) as Draft, ctx);
   }
 
+  // No time to edit: leave edit mode and attach a comment to that play instead.
+  async function commentOnEdited() {
+    if (!editing) return;
+    commentFor = editing.id;
+    clearEvent();
+    await tick();
+    document.querySelector<HTMLInputElement>('[data-testid="comment-input"]')?.focus();
+  }
+
   async function undo() {
     if (!permission.ok) return showToast(permission.reason ?? 'No permission');
     const t = undoTarget(events);
@@ -193,7 +202,7 @@
 
   async function voidPlay(id: string) {
     if (!permission.ok) return showToast(permission.reason ?? 'No permission');
-    if (!confirm('Void this play?')) return;
+    if (!confirm('Delete this play?')) return;
     await record({ kind: 'void', voids_id: id });
     if (editing?.id === id) clearEvent();
   }
@@ -261,6 +270,7 @@
         <div class="banner warn">No game day roster set for this game yet. <a href={href(`setup/${gameId}`)}>Set roster</a></div>
     {/if}
 
+    <div class="event-frame" class:editing={!!editing} data-testid="event-frame">
     <div class="card capture-form">
       <div class="cap-head">
         <span class="team own">{names.own.split(' ').at(-1)}</span>
@@ -278,12 +288,18 @@
       </div>
 
       {#if editing}
-        <div class="banner warn edit-banner">
-          Editing an earlier play.
-          <button type="button" class="small" onclick={clearEvent}>Cancel</button>
+        <div class="edit-banner" data-testid="edit-banner">
+          <span>Editing an earlier play</span>
+          <span class="row">
+            <button type="button" class="small" onclick={commentOnEdited} data-testid="edit-comment">Comment instead</button>
+            <button type="button" class="small" onclick={clearEvent}>Cancel</button>
+          </span>
         </div>
       {/if}
+    </div>
 
+    <div class="card capture-form lineup-card" data-testid="lineup-card">
+      <h3 class="lineup-title">Lineup</h3>
       <div class="field-row" class:invalid={showErrors && evaluation.errors.lineup} data-testid="lineup">
         <div class="flabel">Players {evaluation.draft.lineup.length ? `(${evaluation.draft.lineup.length})` : ''}</div>
         <div class="fctl">
@@ -312,12 +328,16 @@
         </div>
       {/if}
 
+    </div>
+
+    <div class="card capture-form play-card" data-testid="play-card">
       <PlayForm {unit} {evaluation} {lineupPlayers} xp={ctx.xp} {xpHint} {showErrors} onchange={change} />
 
       <div class="action-bar">
-        <button type="button" class="primary" onclick={() => save()} data-testid="save">{editing ? 'Save changes' : 'Save Event'}</button>
-        <button type="button" class="danger" onclick={clearEvent} data-testid="clear">Clear Event</button>
+        <button type="button" class="primary" onclick={() => save()} data-testid="save">{editing ? 'Save changes' : 'Save event'}</button>
+        <button type="button" class="danger" onclick={clearEvent} data-testid="clear">Clear event</button>
       </div>
+    </div>
     </div>
 
     <div class="card">
@@ -344,7 +364,9 @@
             <span class="row">
               <button type="button" class="small" onclick={() => editPlay(p.id)}>Edit</button>
               <button type="button" class="small" onclick={() => { commentFor = p.id; }}>Comment</button>
-              <button type="button" class="small danger" onclick={() => voidPlay(p.id)}>Void</button>
+              <button type="button" class="small danger" onclick={() => voidPlay(p.id)} data-testid="delete-play" aria-label="Delete play">
+                <svg class="trash" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>Delete
+              </button>
             </span>
           </div>
           <div>{playSentence(p.data, lookupPlayer, names)}</div>
@@ -368,10 +390,8 @@
         <p class="lineup-count" class:warn={lineupDraft.length !== 5} data-testid="lineup-count">
           {lineupDraft.length} selected{lineupDraft.length !== 5 ? ' (usually 5)' : ''}
         </p>
-        <div class="row">
-          <button type="button" class="primary grow" onclick={applyLineup} data-testid="lineup-ok">Apply</button>
-          <button type="button" onclick={() => (lineupOpen = false)}>Cancel</button>
-        </div>
+        <button type="button" class="primary block" onclick={applyLineup} data-testid="lineup-ok">Apply</button>
+        <button type="button" class="block" onclick={() => (lineupOpen = false)}>Cancel</button>
       </div>
     </Dialog>
   {/if}

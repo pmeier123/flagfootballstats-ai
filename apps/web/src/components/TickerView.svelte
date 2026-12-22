@@ -97,8 +97,8 @@
     <h3 style="margin-top:0">Spielstatistik</h3>
     <div class="stat-grid">
       <div class="stat"><b>{pct(s.completionRate)}</b><span>Passquote ({s.completions}/{s.passAttempts})</span></div>
-      <div class="stat"><b>{s.airYards}</b><span>Air Yards</span></div>
-      <div class="stat"><b>{s.yardsAfterCatch}</b><span>Yards after Catch</span></div>
+      <div class="stat"><b>{s.airYards}</b><span>Air yards</span></div>
+      <div class="stat"><b>{s.yardsAfterCatch}</b><span>Yards after catch</span></div>
       <div class="stat"><b>{s.runYards}</b><span>Lauf-Yards</span></div>
       <div class="stat"><b>{s.sacksMade} / {s.sacksTaken}</b><span>Sacks (wir / gegen uns)</span></div>
       <div class="stat"><b>{s.interceptionsMade} / {s.interceptionsThrown}</b><span>Interceptions (wir / gegen uns)</span></div>
@@ -108,7 +108,7 @@
       <div class="small muted" style="margin-top:.6rem">
         {#if s.top.receptions.length}<div>Meiste Catches: {s.top.receptions.map((t) => `${nameOf(t.playerId)} (${t.value})`).join(', ')}</div>{/if}
         {#if s.top.runningYards.length}<div>Lauf-Yards: {s.top.runningYards.map((t) => `${nameOf(t.playerId)} (${t.value})`).join(', ')}</div>{/if}
-        {#if s.top.flagPulls.length}<div>Flag Pulls: {s.top.flagPulls.map((t) => `${nameOf(t.playerId)} (${t.value})`).join(', ')}</div>{/if}
+        {#if s.top.flagPulls.length}<div>Flag pulls: {s.top.flagPulls.map((t) => `${nameOf(t.playerId)} (${t.value})`).join(', ')}</div>{/if}
         {#if s.top.sacks.length}<div>Sacks: {s.top.sacks.map((t) => `${nameOf(t.playerId)} (${t.value})`).join(', ')}</div>{/if}
         {#if s.top.interceptions.length}<div>Interceptions: {s.top.interceptions.map((t) => `${nameOf(t.playerId)} (${t.value})`).join(', ')}</div>{/if}
       </div>

@@ -180,7 +180,7 @@ Die verifizierte Feldmatrix aus der Analyse (Abschnitt 2a/2b/2c) wird als **dekl
 Regeln der Engine:
 1. **Sichtbarkeit und Pflicht** kommen ausschliesslich aus dem Schema; Aenderung der Optionen = Aenderung der Konfiguration, kein Codeumbau.
 2. **Wechsel von Eventtyp oder Zwischenwert** loescht automatisch alle nun unsichtbaren Felder (kein Geisterwert).
-3. **Clear Event** setzt alle Eventfelder zurueck (auch `foul` und `foul_yards`; Offense und Defense haben getrennte Felder).
+3. **Clear event** setzt alle Eventfelder zurueck (auch `foul` und `foul_yards`; Offense und Defense haben getrennte Felder).
 4. **Extra-Point-Modus** wird aus dem Event-Log abgeleitet (letztes effektives Ergebnis ist Touchdown/Pick-6/XP-Retry), nicht aus lokalem Browser-State.
 5. **Lineup** hat 5 Spieler (Flag-Football 5 v 5). Abweichung ist ein **Hinweis** mit Bestaetigung („nur 4 Spieler auf dem Feld?"), kein Hartfehler. Spieler muessen im Spieltagskader sein.
 6. Optionslisten fuer Fouls je Einheit und je committed/drawn getrennt, wie im Ist-System (siehe Analyse). Offene Frage: ob die Unterschiede fachlich gewollt sind (Abschnitt 13).

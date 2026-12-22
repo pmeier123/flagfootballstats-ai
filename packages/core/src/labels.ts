@@ -24,11 +24,11 @@ export const FIELD_LABELS: Record<string, string> = {
 
 export const TYPE_LABELS: Record<Unit, Record<string, string>> = {
   offense: {
-    pass: 'Pass', run: 'Run', sack: 'Sack', throwaway: 'Throwaway', dead_snap: 'Dead Snap',
+    pass: 'Pass', run: 'Run', sack: 'Sack', throwaway: 'Throwaway', dead_snap: 'Dead snap',
     foul_committed: 'Foul committed', foul_drawn: 'Foul drawn'
   },
   defense: {
-    target: 'Target', run: 'Run', sack: 'Sack', throwaway: 'Throwaway', dead_snap: 'Dead Snap',
+    target: 'Target', run: 'Run', sack: 'Sack', throwaway: 'Throwaway', dead_snap: 'Dead snap',
     foul_committed: 'Foul committed', foul_drawn: 'Foul drawn'
   }
 };

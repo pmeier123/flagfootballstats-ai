@@ -77,4 +77,10 @@ export async function sendLoginLink(client: SupabaseClient, email: string, redir
   if (error) throw new Error(error.message);
 }
 
+/** Signs in with email and password; creates a session on this device without sending mail. */
+export async function signInWithPassword(client: SupabaseClient, email: string, password: string): Promise<void> {
+  const { error } = await client.auth.signInWithPassword({ email, password });
+  if (error) throw new Error(error.message);
+}
+
 export type { SupabaseClient } from '@supabase/supabase-js';

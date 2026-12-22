@@ -140,16 +140,16 @@ describe('event delivery', () => {
 describe('master data', () => {
   it('validates players, blocks duplicate numbers and deletes of referenced players', async () => {
     const s = mkStore();
-    const p = await s.savePlayer({ number: '97', name: 'Yunus', offense_prio: 1, defense_prio: 9, qb_prio: 1, blitz_prio: 9 });
-    await expect(s.savePlayer({ number: '97', name: 'Doppelt', offense_prio: 1, defense_prio: 1, qb_prio: 1, blitz_prio: 1 })).rejects.toBeInstanceOf(ValidationError);
-    await expect(s.savePlayer({ number: '1', name: 'X', offense_prio: 0, defense_prio: 1, qb_prio: 1, blitz_prio: 1 })).rejects.toThrow();
+    const p = await s.savePlayer({ number: '97', name: 'Yunus' });
+    await expect(s.savePlayer({ number: '97', name: 'Doppelt' })).rejects.toBeInstanceOf(ValidationError);
+    await expect(s.savePlayer({ number: '1', name: '' })).rejects.toThrow();
     const team = await s.saveTeam('Knights');
     const game = await s.saveGame({ opponent_team_id: team.id, date: '2026-09-19', occasion: 'final' });
     await s.recordEvent({ id: 'e', game_id: game.id, client_ts: 1, author_id: null, kind: 'play', data: { ...data, lineup: [p.id], qb_id: p.id } });
     await expect(s.deletePlayer(p.id)).rejects.toThrow(/deaktiviert/);
     await s.setPlayersActive([p.id], false);
     expect((await s.listPlayers())[0]!.active).toBe(false);
-    const q = await s.savePlayer({ number: '97', name: 'Neu', offense_prio: 1, defense_prio: 1, qb_prio: 1, blitz_prio: 1 });
+    const q = await s.savePlayer({ number: '97', name: 'Neu' });
     await expect(s.setPlayersActive([p.id], true)).rejects.toBeInstanceOf(ValidationError);
     await s.deletePlayer(q.id);
   });
@@ -182,11 +182,11 @@ describe('master data', () => {
     const s2 = mkStore();
     const e1 = engine(s1, backend);
     const e2 = engine(s2, backend);
-    const p = await s1.savePlayer({ number: '12', name: 'Felix', offense_prio: 1, defense_prio: 3, qb_prio: 9, blitz_prio: 2 });
+    const p = await s1.savePlayer({ number: '12', name: 'Felix' });
     await e1.syncMaster();
     await e2.syncMaster();
     expect((await s2.listPlayers()).map((x) => x.name)).toEqual(['Felix']);
-    await s2.savePlayer({ id: p.id, number: '12', name: 'Felix H.', offense_prio: 1, defense_prio: 3, qb_prio: 9, blitz_prio: 2 });
+    await s2.savePlayer({ id: p.id, number: '12', name: 'Felix H.' });
     await e2.syncMaster();
     await e1.syncMaster();
     expect((await s1.listPlayers())[0]!.name).toBe('Felix H.');
@@ -195,7 +195,7 @@ describe('master data', () => {
   it('keeps a newer local unsynced edit when the server has an older version', async () => {
     const backend = new FakeBackend();
     const s = mkStore();
-    const p = await s.savePlayer({ number: '1', name: 'Alt', offense_prio: 1, defense_prio: 1, qb_prio: 1, blitz_prio: 1 });
+    const p = await s.savePlayer({ number: '1', name: 'Alt' });
     await s.applyRemoteRows('players', [{ ...p, name: 'Server alt', updated_at: p.updated_at - 10 }]);
     expect((await s.listPlayers())[0]!.name).toBe('Alt');
     await s.applyRemoteRows('players', [{ ...p, name: 'Server neu', updated_at: p.updated_at + 10 }]);

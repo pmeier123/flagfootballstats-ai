@@ -2,9 +2,9 @@
   import { onMount } from 'svelte';
   import {
     applyChange, canRecord, clearedDraft, computeScore, effectiveComments, effectivePlays, emptyDraft, evaluateDraft,
-    extraPointState, extraPointStateBefore, gameClock, playSentence, playSummary, pruneLineup,
+    extraPointState, extraPointStateBefore, gameClock, mergeGameDay, playSentence, playSummary, pruneLineup,
     sortPlayers, toPlayData, undoTarget,
-    type Draft, type GameEvent, type Player, type TypistAssignment, type Unit, type Warning
+    type Draft, type GameDayPlayer, type GameEvent, type RosterEntry, type TypistAssignment, type Unit, type Warning
   } from '@ffs/core';
   import { app, engine, lookupPlayer, ownTeam, refreshLists, store, teamName } from '../lib/app.svelte';
   import { href } from '../lib/router.svelte';
@@ -18,6 +18,7 @@
 
   let events = $state<GameEvent[]>([]);
   let rosterIds = $state<string[]>([]);
+  let rosterEntries = $state<RosterEntry[]>([]);
   let assignments = $state<TypistAssignment[]>([]);
   let unit = $state<Unit>('offense');
   let drafts = $state<Record<Unit, Draft>>({ offense: emptyDraft('offense'), defense: emptyDraft('defense') });
@@ -40,8 +41,10 @@
   let ctx = $derived({ xp: xpState.active, xpExpectedUnit: xpState.expectedUnit, roster: rosterIds });
   let draft = $derived(drafts[unit]);
   let evaluation = $derived(evaluateDraft($state.snapshot(draft) as Draft, ctx));
-  let rosterPlayers = $derived(app.players.filter((p) => rosterIds.includes(p.id)));
-  let lineupPlayers = $derived(evaluation.draft.lineup.map((id) => app.players.find((p) => p.id === id)).filter((p): p is Player => !!p));
+  // Priorities come from this game day's roster, not from the master data.
+  let gamePlayers = $derived(mergeGameDay(app.players, rosterEntries));
+  let rosterPlayers = $derived(gamePlayers.filter((p) => p.present));
+  let lineupPlayers = $derived(evaluation.draft.lineup.map((id) => gamePlayers.find((p) => p.id === id)).filter((p): p is GameDayPlayer => !!p));
   let permission = $derived(
     game && app.user ? canRecord({ game, userId: app.user.id, role: app.user.role, assignments }) : { ok: false, reason: 'Not signed in' }
   );
@@ -58,7 +61,8 @@
 
   async function load() {
     events = await store.eventsOf(gameId);
-    rosterIds = await store.rosterOf(gameId);
+    rosterEntries = await store.rosterEntries(gameId);
+    rosterIds = rosterEntries.filter((r) => r.present).map((r) => r.player_id);
     assignments = await store.listTypists(gameId);
   }
 
@@ -254,7 +258,7 @@
       <div class="banner warn">{permission.reason}</div>
     {/if}
     {#if rosterIds.length === 0}
-        <div class="banner warn">No game day roster set for this game yet. <a href={href(`game/${gameId}`)}>Set roster</a></div>
+        <div class="banner warn">No game day roster set for this game yet. <a href={href(`setup/${gameId}`)}>Set roster</a></div>
     {/if}
 
     <div class="card capture-form">

@@ -60,4 +60,4 @@ Im alten Google Sheet die Tabs `offense`, `defense` und `comments` als CSV herun
 ## 5. Sicherung und Fehlerfälle
 - Das Statussymbol zeigt, ob alles gesichert ist: **Gesichert** = Browser darf geschlossen werden. **Wird gesendet / Offline / Fehler** = Browser offen lassen.
 - Ohne Server-Verbindung: regelmäßig *Einstellungen → Backup herunterladen*. Safari löscht lokale Daten nach längerer Nichtnutzung, deshalb gilt in diesem Modus das Backup als einzige Sicherung.
-- Passwörter gibt es nicht (Login per E-Mail-Link). Dienstkonto-Schlüssel und `EXPORT_SECRET` nie ins Repository legen.
+- Persönliche Konten melden sich per E-Mail-Link an. Für den gemeinsamen Erfassungs-Account gibt es zusätzlich Login mit E-Mail und Passwort: Account im Supabase-Dashboard anlegen (Authentication → Users, E-Mail bestätigen), dann in der App als Admin die Rolle *Typist* setzen. Das Passwort wird nur im Dashboard gesetzt, nie im Repository gespeichert, und bei Personalwechsel geändert. Dienstkonto-Schlüssel und `EXPORT_SECRET` nie ins Repository legen.

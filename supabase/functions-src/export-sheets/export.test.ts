@@ -4,7 +4,7 @@ import { runExport, type DbApi, type SheetsApi } from './job.ts';
 import { colLetter, GoogleSheets } from './sheets.ts';
 
 const game: Game = { id: 'g1', opponent_team_id: 't', date: '2026-09-19', occasion: 'final', venue: null, status: 'live', ticker_token: 'x', updated_at: 1 };
-const players: Player[] = ['a', 'b', 'c', 'd', 'e'].map((id, i) => ({ id, number: String(10 + i), name: `Spieler ${id}`, active: true, offense_prio: 1, defense_prio: 1, qb_prio: 1, blitz_prio: 1, updated_at: 0 }));
+const players: Player[] = ['a', 'b', 'c', 'd', 'e'].map((id, i) => ({ id, number: String(10 + i), name: `Spieler ${id}`, active: true, updated_at: 0 }));
 const L5 = players.map((p) => p.id);
 const play = (id: string, ts: number, data: object): GameEvent => ({
   id, game_id: 'g1', client_ts: ts, author_id: 'u', kind: 'play', data: { unit: 'offense', type: 'pass', lineup: L5, qb_id: 'a', ...data } as never

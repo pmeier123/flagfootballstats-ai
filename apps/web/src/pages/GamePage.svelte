@@ -1,7 +1,7 @@
 <script lang="ts">
   import qrcode from 'qrcode-generator';
   import {
-    buildGameTables, canTransition, effectivePlays, evaluateDraft, finishWarnings, handover, headerRow, sortPlayers, toCsv,
+    buildGameTables, canTransition, effectivePlays, evaluateDraft, finishWarnings, handover, headerRow, toCsv,
     type Draft, type GameStatus, type TypistAssignment
   } from '@ffs/core';
   import { listAppUsers, ValidationError, type AppUser } from '@ffs/data';
@@ -46,7 +46,6 @@
   $effect(() => { void game?.id; void load(); });
 
   let activeTypist = $derived(assignments.find((a) => a.to_ts === null));
-  let allPlayers = $derived(sortPlayers(app.players.filter((p) => p.active || roster.includes(p.id))));
   let url = $derived(game ? tickerUrl(game.ticker_token) : '');
   let qr = $derived.by(() => {
     if (!url) return '';
@@ -67,19 +66,6 @@
     } catch (e) {
       errors = e instanceof ValidationError ? e.errors : { opponent_team_id: String(e) };
     }
-  }
-
-  async function toggleRoster(id: string) {
-    const next = roster.includes(id) ? roster.filter((x) => x !== id) : [...roster, id];
-    await store.setRoster(gameId, next);
-    roster = next;
-    void syncNow();
-  }
-  async function rosterAll(all: boolean) {
-    const next = all ? app.players.filter((p) => p.active).map((p) => p.id) : [];
-    await store.setRoster(gameId, next);
-    roster = next;
-    void syncNow();
   }
 
   async function status(to: GameStatus, confirmed = false) {
@@ -170,15 +156,10 @@
 
   <div class="card">
     <div class="row between">
-      <h2 style="margin:0">Spieltagskader ({roster.length})</h2>
-      <span class="row"><button type="button" class="small" onclick={() => rosterAll(true)}>Alle aktiven</button><button type="button" class="small" onclick={() => rosterAll(false)}>Keine</button></span>
+      <h2 style="margin:0">Spieltag</h2>
+      <a class="btn" href={href(`setup/${gameId}`)} data-testid="setup-link">Spieltag einrichten</a>
     </div>
-    <p class="small muted">Nur diese Spieler stehen bei der Erfassung zur Auswahl.</p>
-    <div class="chips">
-      {#each allPlayers as p (p.id)}
-        <button type="button" class="chip" class:off={!p.active} aria-pressed={roster.includes(p.id)} data-testid="roster-{p.number}" onclick={() => toggleRoster(p.id)}>#{p.number} {p.name}</button>
-      {/each}
-    </div>
+    <p class="small muted" data-testid="roster-summary">{roster.length} Spieler im Kader. Nur diese Spieler stehen bei der Erfassung zur Auswahl, sortiert nach den Rollen dieses Spieltags.</p>
   </div>
 
   <div class="card">

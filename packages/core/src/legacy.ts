@@ -2,6 +2,7 @@ import { computeScore } from './scoring.js';
 import { effectivePlays } from './effective.js';
 import { normalizeDraft, toPlayData } from './engine.js';
 import type { CsvRow } from './csv.js';
+import { defaultPrios } from './roster.js';
 import type {
   Draft, Foul, Game, GameEvent, Occasion, PlayData, PlayType, Player, RosterEntry, Team, Unit
 } from './types.js';
@@ -297,7 +298,7 @@ export function buildLegacyImport(input: LegacyInput): { report: ImportReport; b
   const roster: RosterEntry[] = [...gameInfo.values()].flatMap((g) => {
     const ids = new Set<string>();
     for (const e of events) if (e.game_id === g.id && e.kind === 'play') e.data.lineup.forEach((p) => ids.add(p));
-    return [...ids].map((player_id) => ({ game_id: g.id, player_id, present: true, updated_at: now }));
+    return [...ids].map((player_id) => ({ game_id: g.id, player_id, present: true, ...defaultPrios(), updated_at: now }));
   });
 
   const reportGames = games.map((g) => {

@@ -6,7 +6,7 @@ import {
 } from './index.js';
 
 const mk = (id: string, nr: string, name: string, active = true): Player => ({
-  id, number: nr, name, active, offense_prio: 1, defense_prio: 1, qb_prio: 9, blitz_prio: 9, updated_at: 0
+  id, number: nr, name, active, updated_at: 0
 });
 const players = [mk('pq', '54', 'Oskar Küsgen'), mk('pb', '96', 'Daniel Binder'), mk('pw', '93', 'Bryan Wiegand'), mk('pr', '37', 'Robin Konrad'), mk('ph', '14', 'Henrik Jansen'), mk('pl', '23', 'Thorsten Lenz'), mk('pp', '95', 'Lorenz Hornung'), mk('pm', '91', 'Max')];
 const lookup = (id: string | undefined | null) => {

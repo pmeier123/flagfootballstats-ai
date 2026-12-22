@@ -4,6 +4,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 const migration = readFileSync(fileURLToPath(new URL('./migrations/0001_init.sql', import.meta.url)), 'utf8');
+const migration2 = readFileSync(fileURLToPath(new URL('./migrations/0002_game_day_roster.sql', import.meta.url)), 'utf8');
 
 const STUB = `
   create schema auth;
@@ -38,6 +39,7 @@ beforeAll(async () => {
   db = new PGlite();
   await db.exec(STUB);
   await db.exec(migration);
+  await db.exec(migration2);
   for (const [name, email] of [['admin', 'a@x.de'], ['typist', 't@x.de'], ['other', 'o@x.de'], ['viewer', 'v@x.de']]) {
     const r = await db.query<{ id: string }>(`insert into auth.users (email) values ($1) returning id`, [email]);
     ids[name!] = r.rows[0]!.id;
@@ -58,15 +60,18 @@ describe('master data', () => {
     const now = 1000;
     await rpc('push_rows', 'teams', [{ id: 'own', name: 'Aachen Emperors', is_own: true, updated_at: now }, { id: 'opp', name: 'Knights', is_own: false, updated_at: now }]);
     await rpc('push_rows', 'players', [
-      { id: 'p1', number: '12', name: 'Felix', active: true, offense_prio: 1, defense_prio: 3, qb_prio: 9, blitz_prio: 2, updated_at: now },
-      { id: 'p2', number: '54', name: 'Oskar', active: true, offense_prio: 1, defense_prio: 9, qb_prio: 1, blitz_prio: 9, updated_at: now }
+      { id: 'p1', number: '12', name: 'Felix', active: true, updated_at: now },
+      { id: 'p2', number: '54', name: 'Oskar', active: true, updated_at: now }
     ]);
     await rpc('push_rows', 'games', [{ id: 'g1', opponent_team_id: 'opp', date: '2026-09-19', occasion: 'final', venue: null, status: 'live', ticker_token: 'TOKEN-1', updated_at: now }]);
-    await rpc('push_rows', 'roster', [{ game_id: 'g1', player_id: 'p1', present: true, updated_at: now }, { game_id: 'g1', player_id: 'p2', present: false, updated_at: now }]);
+    await rpc('push_rows', 'roster', [
+      { game_id: 'g1', player_id: 'p1', present: true, offense_prio: 1, defense_prio: 3, qb_prio: 9, blitz_prio: 2, updated_at: now },
+      { game_id: 'g1', player_id: 'p2', present: false, offense_prio: 1, defense_prio: 9, qb_prio: 1, blitz_prio: 9, updated_at: now }
+    ]);
     await rpc('push_rows', 'typists', [{ id: 'ty1', game_id: 'g1', user_id: ids.typist, from_ts: now, to_ts: null, updated_at: now }]);
 
     await as('typist');
-    await expect(rpc('push_rows', 'players', [{ id: 'p9', number: '1', name: 'X', active: true, offense_prio: 1, defense_prio: 1, qb_prio: 1, blitz_prio: 1, updated_at: 1 }])).rejects.toThrow(/Berechtigung/);
+    await expect(rpc('push_rows', 'players', [{ id: 'p9', number: '1', name: 'X', active: true, updated_at: 1 }])).rejects.toThrow(/Berechtigung/);
     await as('viewer');
     const pulled = await rpc<{ rows: Record<string, unknown[]> }>('pull_rows', 0);
     expect(pulled.rows.players).toEqual([]);
@@ -75,8 +80,8 @@ describe('master data', () => {
 
   it('last write wins: an older update does not overwrite', async () => {
     await as('admin');
-    await rpc('push_rows', 'players', [{ id: 'p1', number: '12', name: 'Felix NEU', active: true, offense_prio: 1, defense_prio: 3, qb_prio: 9, blitz_prio: 2, updated_at: 2000 }]);
-    await rpc('push_rows', 'players', [{ id: 'p1', number: '12', name: 'Felix ALT', active: true, offense_prio: 1, defense_prio: 3, qb_prio: 9, blitz_prio: 2, updated_at: 1500 }]);
+    await rpc('push_rows', 'players', [{ id: 'p1', number: '12', name: 'Felix NEU', active: true, updated_at: 2000 }]);
+    await rpc('push_rows', 'players', [{ id: 'p1', number: '12', name: 'Felix ALT', active: true, updated_at: 1500 }]);
     const r = await db.query<{ name: string }>(`select name from public.players where id = 'p1'`);
     expect(r.rows[0]!.name).toBe('Felix NEU');
   });
@@ -88,7 +93,7 @@ describe('master data', () => {
     expect(first.cursor).toBeGreaterThan(0);
     await new Promise((r) => setTimeout(r, 20));
     await as('admin');
-    await rpc('push_rows', 'players', [{ id: 'p1', number: '12', name: 'Felix 3', active: true, offense_prio: 1, defense_prio: 3, qb_prio: 9, blitz_prio: 2, updated_at: 3000 }]);
+    await rpc('push_rows', 'players', [{ id: 'p1', number: '12', name: 'Felix 3', active: true, updated_at: 3000 }]);
     await as('typist');
     const delta = await rpc<{ cursor: number; rows: { players: { id: string; name: string }[] } }>('pull_rows', first.cursor);
     expect(delta.rows.players.find((p) => p.id === 'p1')?.name).toBe('Felix 3');
@@ -198,5 +203,50 @@ describe('export status', () => {
     expect(await rpc('export_status', 'g1')).toMatchObject({ last_seq: 4, last_error: null });
     await as('anon');
     await expect(rpc('export_status', 'g1')).rejects.toThrow();
+  });
+});
+
+describe('game day roster priorities', () => {
+  it('stores priorities per game day; a newer game day does not overwrite an older one', async () => {
+    await as('admin');
+    await rpc('push_rows', 'roster', [{ game_id: 'g2', player_id: 'p1', present: true, offense_prio: 9, defense_prio: 9, qb_prio: 9, blitz_prio: 9, updated_at: 1000 }]);
+    const r = await db.query<{ game_id: string; qb_prio: number; offense_prio: number }>(
+      `select game_id, qb_prio, offense_prio from public.roster where player_id = 'p1' order by game_id`
+    );
+    expect(r.rows).toEqual([{ game_id: 'g1', qb_prio: 9, offense_prio: 1 }, { game_id: 'g2', qb_prio: 9, offense_prio: 9 }]);
+  });
+
+  it('rejects a priority outside 1 to 9 on the roster', async () => {
+    await as('admin');
+    await expect(rpc('push_rows', 'roster', [{ game_id: 'g1', player_id: 'p1', present: true, offense_prio: 0, defense_prio: 9, qb_prio: 9, blitz_prio: 9, updated_at: 2000 }])).rejects.toThrow();
+  });
+});
+
+describe('migration 0002', () => {
+  it('copies player priorities onto present roster rows and drops them from players', async () => {
+    const old = new PGlite();
+    await old.exec(STUB);
+    await old.exec(migration);
+    await old.exec(`
+      insert into public.players (id, number, name, active, offense_prio, defense_prio, qb_prio, blitz_prio, updated_at)
+        values ('p1', '12', 'Felix', true, 1, 3, 9, 2, 1), ('p2', '54', 'Oskar', true, 4, 5, 6, 7, 1);
+      insert into public.games (id, opponent_team_id, date, occasion, status, ticker_token, updated_at)
+        values ('g1', 'opp', '2026-09-19', 'final', 'planned', 'T1', 1);
+      insert into public.teams (id, name, is_own, updated_at) values ('opp', 'Knights', false, 1);
+      insert into public.roster (game_id, player_id, present, updated_at) values ('g1', 'p1', true, 1), ('g1', 'p2', false, 1);
+    `);
+    await old.exec(migration2);
+    const r = await old.query<{ player_id: string; offense_prio: number; defense_prio: number; qb_prio: number; blitz_prio: number }>(
+      `select player_id, offense_prio, defense_prio, qb_prio, blitz_prio from public.roster order by player_id`
+    );
+    expect(r.rows).toEqual([
+      { player_id: 'p1', offense_prio: 1, defense_prio: 3, qb_prio: 9, blitz_prio: 2 },
+      { player_id: 'p2', offense_prio: 9, defense_prio: 9, qb_prio: 9, blitz_prio: 9 }
+    ]);
+    const cols = await old.query<{ column_name: string }>(
+      `select column_name from information_schema.columns where table_schema = 'public' and table_name = 'players' and column_name like '%_prio'`
+    );
+    expect(cols.rows).toEqual([]);
+    await old.close();
   });
 });

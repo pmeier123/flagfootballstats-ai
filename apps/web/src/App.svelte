@@ -4,6 +4,7 @@
   import SyncBadge from './components/SyncBadge.svelte';
   import GamesPage from './pages/GamesPage.svelte';
   import GamePage from './pages/GamePage.svelte';
+  import GameDayPage from './pages/GameDayPage.svelte';
   import CapturePage from './pages/CapturePage.svelte';
   import PreviewPage from './pages/PreviewPage.svelte';
   import PlayersPage from './pages/PlayersPage.svelte';
@@ -17,7 +18,7 @@
   let isAdmin = $derived(app.user?.role === 'admin');
   // Settings stays reachable without a session: it hosts the login form.
   let canUse = $derived(route.name === 'settings' || (!!app.user && (!app.backendConfigured || app.user.role !== 'viewer')));
-  const active = (n: string) => (route.name === n || (n === 'home' && ['game', 'capture', 'preview'].includes(route.name)) ? 'nav active' : 'nav');
+  const active = (n: string) => (route.name === n || (n === 'home' && ['game', 'setup', 'capture', 'preview'].includes(route.name)) ? 'nav active' : 'nav');
 </script>
 
 {#if route.name === 't'}
@@ -62,6 +63,7 @@
     {:else if route.name === 'import'}<ImportPage />
     {:else if route.name === 'settings'}<SettingsPage />
     {:else if route.name === 'game'}{#key route.params[0]}<GamePage gameId={route.params[0] ?? ''} />{/key}
+    {:else if route.name === 'setup'}{#key route.params[0]}<GameDayPage gameId={route.params[0] ?? ''} />{/key}
     {:else if route.name === 'capture'}{#key route.params[0]}<CapturePage gameId={route.params[0] ?? ''} />{/key}
     {:else if route.name === 'preview'}{#key route.params[0]}<PreviewPage gameId={route.params[0] ?? ''} />{/key}
     {:else}<GamesPage />

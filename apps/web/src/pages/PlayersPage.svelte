@@ -9,7 +9,7 @@
   let showInactive = $state(true);
   let selected = $state<string[]>([]);
   let message = $state('');
-  let editing = $state<{ id?: string; number: string; name: string; active: boolean; offense_prio: number; defense_prio: number; qb_prio: number; blitz_prio: number } | null>(null);
+  let editing = $state<{ id?: string; number: string; name: string; active: boolean } | null>(null);
   let formErrors = $state<Record<string, string>>({});
   let csv = $state<PlayerCsvResult | null>(null);
 
@@ -18,14 +18,10 @@
       (p) => (showInactive || p.active) && `${p.number} ${p.name}`.toLowerCase().includes(search.trim().toLowerCase())
     )
   );
-  const prios = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
-  function blank() {
-    return { number: '', name: '', active: true, offense_prio: 9, defense_prio: 9, qb_prio: 9, blitz_prio: 9 };
-  }
   function open(p?: Player) {
     formErrors = {};
-    editing = p ? { ...p } : blank();
+    editing = p ? { ...p } : { number: '', name: '', active: true };
   }
 
   async function save() {
@@ -83,8 +79,7 @@
   function exportCsv() {
     download(
       'spieler.csv',
-      toCsv(['number', 'name', 'offense_order', 'defense_order', 'qb_order', 'blitz_order', 'active'],
-        sortPlayers(app.players).map((p) => [p.number, p.name, p.offense_prio, p.defense_prio, p.qb_prio, p.blitz_prio, p.active])),
+      toCsv(['number', 'name', 'active'], sortPlayers(app.players).map((p) => [p.number, p.name, p.active])),
       'text/csv'
     );
   }
@@ -95,7 +90,7 @@
 </script>
 
 <h1>Spieler</h1>
-<p class="muted small">Prioritäten: 1 = höchste Priorität, 9 = nicht vorgesehen. Sie steuern nur die Sortierung der Auswahllisten.</p>
+<p class="muted small">Stammdaten. Welche Spieler an einem Spieltag dabei sind und welche Rollen sie haben, wird in „Spieltag einrichten“ festgelegt.</p>
 
 {#if message}<div class="banner" role="status" style="margin-bottom:.75rem">{message}</div>{/if}
 
@@ -119,19 +114,18 @@
 <div class="card table-wrap">
   <table>
     <thead>
-      <tr><th></th><th>Nr</th><th>Name</th><th title="Offense">Off</th><th title="Defense">Def</th><th title="Quarterback">QB</th><th title="Blitz">Blz</th><th>Status</th><th></th></tr>
+      <tr><th></th><th>Nr</th><th>Name</th><th>Status</th><th></th></tr>
     </thead>
     <tbody>
       {#each list as p (p.id)}
         <tr class:muted={!p.active} data-testid="player-row">
           <td><input type="checkbox" checked={selected.includes(p.id)} onchange={() => toggle(p.id)} aria-label="{p.name} auswählen" /></td>
           <td>{p.number}</td><td>{p.name}</td>
-          <td>{p.offense_prio}</td><td>{p.defense_prio}</td><td>{p.qb_prio}</td><td>{p.blitz_prio}</td>
           <td>{p.active ? 'aktiv' : 'inaktiv'}</td>
           <td class="row"><button type="button" class="small" onclick={() => open(p)}>Bearbeiten</button><button type="button" class="small danger" onclick={() => remove(p)}>Löschen</button></td>
         </tr>
       {:else}
-        <tr><td colspan="9" class="muted">Keine Spieler.</td></tr>
+        <tr><td colspan="5" class="muted">Keine Spieler.</td></tr>
       {/each}
     </tbody>
   </table>
@@ -141,14 +135,6 @@
   <Dialog title={editing.id ? 'Spieler bearbeiten' : 'Spieler hinzufügen'} onclose={() => (editing = null)}>
     <label class="field"><span>Nummer (z. B. 97 oder 2V)</span><input bind:value={editing.number} data-testid="f-number" />{#if formErrors.number}<div class="err">{formErrors.number}</div>{/if}</label>
     <label class="field"><span>Name</span><input bind:value={editing.name} data-testid="f-name" />{#if formErrors.name}<div class="err">{formErrors.name}</div>{/if}</label>
-    <div class="row">
-      {#each [['offense_prio', 'Offense'], ['defense_prio', 'Defense'], ['qb_prio', 'QB'], ['blitz_prio', 'Blitz']] as [key, label] (key)}
-        <label class="field grow"><span>{label}</span>
-          <select bind:value={editing[key as 'offense_prio']}>{#each prios as n (n)}<option value={n}>{n}</option>{/each}</select>
-          {#if formErrors[key as string]}<div class="err">{formErrors[key as string]}</div>{/if}
-        </label>
-      {/each}
-    </div>
     <label class="row"><input type="checkbox" bind:checked={editing.active} /> Aktiv</label>
     <div class="row" style="margin-top:1rem">
       <button type="button" class="primary" onclick={save} data-testid="f-save">Speichern</button>

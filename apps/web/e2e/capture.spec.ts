@@ -1,6 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 
+// Master data: number and name only.
 const CSV = [
+  'number,name',
+  '54,Oskar Küsgen', '93,Bryan Wiegand', '96,Daniel Binder', '37,Robin Konrad', '14,Henrik Jansen',
+  '23,Thorsten Lenz', '92,Eric Benschneider', '91,Max', '95,Lorenz Hornung', '98,Sebastian Reuter'
+].join('\n');
+
+// Game day roster and role priorities, imported on the setup page.
+const GAME_DAY_CSV = [
   'number,name,offense_order,defense_order,qb_order,blitz_order',
   '54,Oskar Küsgen,1,9,1,9', '93,Bryan Wiegand,1,9,9,9', '96,Daniel Binder,1,9,9,9', '37,Robin Konrad,1,9,9,9', '14,Henrik Jansen,2,4,9,3',
   '23,Thorsten Lenz,2,1,9,9', '92,Eric Benschneider,9,1,9,9', '91,Max,9,1,9,1', '95,Lorenz Hornung,9,1,9,3', '98,Sebastian Reuter,9,1,9,9'
@@ -17,8 +25,12 @@ async function setup(page: Page) {
   await page.getByTestId('g-opponent').fill('Sassenberg Knights');
   await page.getByTestId('g-create').click();
   await expect(page.getByTestId('game-status')).toHaveText('Geplant');
-  await page.getByRole('button', { name: 'Alle aktiven' }).click();
-  await expect(page.getByRole('heading', { name: 'Spieltagskader (10)' })).toBeVisible();
+  await page.getByRole('link', { name: 'Spieltag einrichten' }).click();
+  await page.getByTestId('setup-csv-input').setInputFiles({ name: 'spieltag.csv', mimeType: 'text/csv', buffer: Buffer.from(GAME_DAY_CSV) });
+  await page.getByTestId('setup-csv-confirm').click();
+  await page.getByTestId('setup-save').click();
+  await expect(page.getByTestId('roster-count')).toHaveText('Kader: 10');
+  await page.getByRole('link', { name: '‹ Zurück zum Spiel' }).click();
   await page.getByRole('link', { name: 'Zur Erfassung' }).click();
 }
 
@@ -195,4 +207,19 @@ test('public ticker route does not expose the app', async ({ page }) => {
   await page.goto('/#/t/unknown-token');
   await expect(page.getByText('braucht eine Server-Verbindung')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Spieler' })).toHaveCount(0);
+});
+
+test('game day setup copies the roster of an earlier game day', async ({ page }) => {
+  await setup(page);
+  await page.goto('/#/');
+  await page.getByTestId('g-opponent').fill('Mainz Rebels');
+  await page.getByTestId('g-create').click();
+  await expect(page.getByTestId('game-status')).toHaveText('Geplant');
+  await page.getByRole('link', { name: 'Spieltag einrichten' }).click();
+  await expect(page.getByTestId('roster-count')).toHaveText('Kader: 0');
+  await page.getByTestId('template-copy').click();
+  await expect(page.locator('.banner[role="status"]')).toHaveText('Vorlage übernommen. Noch nicht gespeichert.');
+  await expect(page.getByTestId('roster-count')).toHaveText('Kader: 10');
+  await page.getByTestId('setup-save').click();
+  await expect(page.locator('.banner[role="status"]')).toHaveText('Gespeichert.');
 });

@@ -1,10 +1,12 @@
 <script lang="ts">
   import type { Role } from '@ffs/core';
-  import { listAppUsers, sendLoginLink, setUserRole, type AppUser } from '@ffs/data';
+  import { listAppUsers, sendLoginLink, setUserRole, signInWithPassword, type AppUser } from '@ffs/data';
   import { app, ownTeam, refreshLists, signOut, store, supabase, syncNow } from '../lib/app.svelte';
   import { download } from '../lib/format';
 
   let email = $state('');
+  // Lives only in component state: never written to localStorage or the store.
+  let password = $state('');
   let message = $state('');
   let users = $state<AppUser[]>([]);
   let teamName = $state(ownTeam()?.name ?? '');
@@ -22,6 +24,17 @@
       await sendLoginLink(supabase!, email.trim(), location.origin + location.pathname);
       message = 'Login-Link wurde per E-Mail gesendet.';
     } catch (e) { message = e instanceof Error ? e.message : String(e); }
+  }
+
+  async function loginWithPassword() {
+    const pw = password;
+    password = '';
+    try {
+      await signInWithPassword(supabase!, email.trim(), pw);
+      message = '';
+    } catch (e) {
+      message = e instanceof Error ? `Anmeldung fehlgeschlagen: ${e.message}` : String(e);
+    }
   }
 
   async function role(id: string, r: Role) {
@@ -78,6 +91,10 @@
     <h2 style="margin-top:0">Anmelden</h2>
     <label class="field"><span>E-Mail</span><input type="email" bind:value={email} /></label>
     <button type="button" class="primary" onclick={login}>Login-Link senden</button>
+    <hr />
+    <h3 style="margin:.5rem 0">Mit Passwort anmelden</h3>
+    <label class="field"><span>Passwort</span><input type="password" autocomplete="current-password" bind:value={password} /></label>
+    <button type="button" class="primary" onclick={loginWithPassword} disabled={!email.trim() || !password}>Anmelden</button>
   </div>
 {/if}
 

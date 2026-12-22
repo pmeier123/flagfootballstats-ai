@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createSupabaseBackend, NetworkError } from './index.js';
+import { createSupabaseBackend, NetworkError, signInWithPassword } from './index.js';
 
 type Res = { data?: unknown; error?: { message: string; status?: number } | null };
 const client = (impl: (fn: string, args: Record<string, unknown>) => Res | Promise<Res>) =>
@@ -28,5 +28,17 @@ describe('supabase backend adapter', () => {
     const err = await rejected.pushEvents([]).catch((e) => e);
     expect(err).not.toBeInstanceOf(NetworkError);
     expect(err.message).toBe('Das Spiel ist beendet');
+  });
+});
+
+describe('password sign-in', () => {
+  it('passes email and password to the auth client and throws the server message', async () => {
+    const seen: unknown[] = [];
+    const ok = { auth: { signInWithPassword: async (args: unknown) => { seen.push(args); return { data: {}, error: null }; } } } as never;
+    await signInWithPassword(ok, 'team@example.de', 'geheim');
+    expect(seen).toEqual([{ email: 'team@example.de', password: 'geheim' }]);
+
+    const bad = { auth: { signInWithPassword: async () => ({ data: null, error: { message: 'Invalid login credentials' } }) } } as never;
+    await expect(signInWithPassword(bad, 'team@example.de', 'falsch')).rejects.toThrow('Invalid login credentials');
   });
 });

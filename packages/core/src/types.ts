@@ -68,15 +68,20 @@ export interface EditEvent extends EventBase { kind: 'edit'; replaces_id: string
 export interface VoidEvent extends EventBase { kind: 'void'; voids_id: string }
 export type GameEvent = PlayEvent | MarkerEvent | CommentEvent | EditEvent | VoidEvent;
 
+/** Per-game-day role priorities. 1 = highest, 9 = not intended. No counts are enforced per role. */
+export interface RolePrios {
+  offense_prio: number;
+  defense_prio: number;
+  qb_prio: number;
+  blitz_prio: number;
+}
+
+/** Master data only: identity and membership. Priorities live on the game day roster. */
 export interface Player {
   id: string;
   number: string;
   name: string;
   active: boolean;
-  offense_prio: number;
-  defense_prio: number;
-  qb_prio: number;
-  blitz_prio: number;
   updated_at: number;
 }
 
@@ -96,7 +101,10 @@ export interface Game {
   updated_at: number;
 }
 
-export interface RosterEntry { game_id: string; player_id: string; present: boolean; updated_at: number }
+export interface RosterEntry extends RolePrios { game_id: string; player_id: string; present: boolean; updated_at: number }
+
+/** A player as seen on one game day: master data plus that day's presence and priorities. */
+export interface GameDayPlayer extends Player, RolePrios { present: boolean }
 
 export interface TypistAssignment {
   id: string;

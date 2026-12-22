@@ -1,8 +1,8 @@
 import Dexie, { type Table } from 'dexie';
 import {
-  canTransition, generateToken, validateGame, validatePlayer,
-  type Game, type GameEvent, type GameStatus, type LegacyBundle, type Player, type PlayerInput, type Role,
-  type RosterEntry, type Team, type TypistAssignment
+  canTransition, defaultPrios, generateToken, validateGame, validatePlayer, validateRolePrios,
+  type Game, type GameEvent, type GameStatus, type LegacyBundle, type Player, type Role,
+  type RolePrios, type RosterEntry, type Team, type TypistAssignment
 } from '@ffs/core';
 import { type MasterRows, type MasterTable, MASTER_TABLES } from './backend.js';
 
@@ -14,6 +14,12 @@ export class ValidationError extends Error {
 }
 
 type Dirty = { dirty?: 0 | 1 };
+
+export interface PlayerInput { number: string; name: string }
+export type RosterInput = RolePrios & { player_id: string; present: boolean };
+
+/** Fills missing priorities with 9 (rows written before priorities moved to game days). */
+const withPrios = (r: RosterEntry & Dirty): RosterEntry & Dirty => ({ ...defaultPrios(), ...r });
 export type StoredEvent = GameEvent & { synced: 0 | 1; seq?: number };
 
 interface Meta { key: string; value: unknown }
@@ -56,6 +62,30 @@ export class Store {
       events: 'id, game_id, client_ts, synced',
       meta: 'key'
     });
+    // v2: priorities move from players to the game day roster. Existing values are copied onto
+    // the roster rows of every game in which the player is present; everything else starts at 9.
+    this.db.version(2).stores({
+      players: 'id',
+      teams: 'id',
+      games: 'id, ticker_token',
+      roster: '[game_id+player_id], game_id',
+      typists: 'id, game_id',
+      events: 'id, game_id, client_ts, synced',
+      meta: 'key'
+    }).upgrade(async (tx) => {
+      const players = (await tx.table('players').toArray()) as (Player & Partial<RolePrios>)[];
+      const byId = new Map(players.map((p) => [p.id, p]));
+      const ts = Date.now();
+      for (const r of (await tx.table('roster').toArray()) as (RosterEntry & Dirty)[]) {
+        const p = byId.get(r.player_id);
+        const prios = r.present && p ? { offense_prio: p.offense_prio ?? 9, defense_prio: p.defense_prio ?? 9, qb_prio: p.qb_prio ?? 9, blitz_prio: p.blitz_prio ?? 9 } : defaultPrios();
+        await tx.table('roster').put({ ...r, ...prios, updated_at: ts, dirty: 1 });
+      }
+      for (const p of players) {
+        const { offense_prio: _o, defense_prio: _d, qb_prio: _q, blitz_prio: _b, ...rest } = p;
+        await tx.table('players').put(rest);
+      }
+    });
   }
 
   // ---- meta -------------------------------------------------------------------------------------------------
@@ -79,10 +109,6 @@ export class Store {
       number: input.number.trim(),
       name: input.name.trim(),
       active: input.active ?? existing?.active ?? true,
-      offense_prio: input.offense_prio,
-      defense_prio: input.defense_prio,
-      qb_prio: input.qb_prio,
-      blitz_prio: input.blitz_prio,
       updated_at: this.now()
     };
     const errors = validatePlayer(player, all);
@@ -185,21 +211,49 @@ export class Store {
   }
 
   // ---- roster / typists ---------------------------------------------------------------------------------------------
+  /** Players present on the game day. */
   async rosterOf(gameId: string): Promise<string[]> {
-    return (await this.roster.where('game_id').equals(gameId).toArray()).filter((r) => r.present).map((r) => r.player_id);
+    return (await this.rosterEntries(gameId)).filter((r) => r.present).map((r) => r.player_id);
   }
 
-  async setRoster(gameId: string, playerIds: readonly string[]): Promise<void> {
-    const current = await this.roster.where('game_id').equals(gameId).toArray();
+  /** All roster rows of a game day, present or not, with their role priorities. */
+  async rosterEntries(gameId: string): Promise<RosterEntry[]> {
+    return (await this.roster.where('game_id').equals(gameId).toArray()).map((r) => strip(withPrios(r)) as RosterEntry);
+  }
+
+  /** Writes the given rows for one game day. Players not listed keep their stored row. */
+  async saveGameRoster(gameId: string, rows: readonly RosterInput[]): Promise<void> {
+    const errors: Record<string, string> = {};
+    for (const r of rows) {
+      const e = validateRolePrios(r);
+      if (Object.keys(e).length) errors[r.player_id] = Object.values(e).join('; ');
+    }
+    if (Object.keys(errors).length) throw new ValidationError(errors);
     const ts = this.now();
+    await this.roster.bulkPut(rows.map((r) => ({
+      game_id: gameId,
+      player_id: r.player_id,
+      present: r.present,
+      offense_prio: r.offense_prio,
+      defense_prio: r.defense_prio,
+      qb_prio: r.qb_prio,
+      blitz_prio: r.blitz_prio,
+      updated_at: ts,
+      dirty: 1 as const
+    })));
+  }
+
+  /** Sets presence only. Existing priorities of present players are kept, new players start at 9. */
+  async setRoster(gameId: string, playerIds: readonly string[]): Promise<void> {
+    const current = await this.rosterEntries(gameId);
     const wanted = new Set(playerIds);
-    const rows: (RosterEntry & Dirty)[] = [];
+    const rows: RosterInput[] = [];
     for (const id of wanted) {
       const c = current.find((r) => r.player_id === id);
-      if (!c || !c.present) rows.push({ game_id: gameId, player_id: id, present: true, updated_at: ts, dirty: 1 });
+      rows.push({ ...(c ?? defaultPrios()), player_id: id, present: true });
     }
-    for (const c of current) if (c.present && !wanted.has(c.player_id)) rows.push({ ...c, present: false, updated_at: ts, dirty: 1 });
-    if (rows.length) await this.roster.bulkPut(rows);
+    for (const c of current) if (c.present && !wanted.has(c.player_id)) rows.push({ ...c, present: false });
+    if (rows.length) await this.saveGameRoster(gameId, rows);
   }
 
   async listTypists(gameId?: string): Promise<TypistAssignment[]> {
@@ -258,7 +312,7 @@ export class Store {
       players: (await pick(this.players as never)) as Player[],
       teams: (await pick(this.teams as never)) as Team[],
       games: (await pick(this.games as never)) as Game[],
-      roster: (await pick(this.roster as never)) as RosterEntry[],
+      roster: ((await pick(this.roster as never)) as RosterEntry[]).map((r) => ({ ...defaultPrios(), ...r })),
       typists: (await pick(this.typists as never)) as TypistAssignment[]
     };
   }

@@ -2,7 +2,7 @@
   import { onMount, tick } from 'svelte';
   import {
     applyChange, canRecord, clearedDraft, computeScore, effectiveComments, effectivePlays, emptyDraft, evaluateDraft,
-    extraPointState, extraPointStateBefore, gameClock, mergeGameDay, playSentence, playSummary, pruneLineup,
+    extraPointState, extraPointStateBefore, gameClock, mergeGameDay, nextUnit, playSentence, playSummary, pruneLineup,
     sortPlayers, toPlayData, undoTarget,
     type Draft, type GameDayPlayer, type GameEvent, type RosterEntry, type TypistAssignment, type Unit, type Warning
   } from '@ffs/core';
@@ -50,13 +50,35 @@
   );
   let comments = $derived(effectiveComments(events));
   let listed = $derived([...plays].reverse().slice(0, showAll ? plays.length : RECENT));
-  let xpHint = $derived(
-    xpState.active && xpState.expectedUnit
-      ? xpState.expectedUnit === 'offense'
-        ? 'Our team scored: record the extra point on offense.'
-        : 'The opponent scored: record the extra point on defense.'
-      : null
-  );
+  // Which unit records the next play, derived from the log.
+  let possession = $derived(nextUnit(plays));
+  let xpHint = $derived.by(() => {
+    if (!xpState.active || !xpState.expectedUnit) return null;
+    const onOffense = xpState.expectedUnit === 'offense';
+    // Pick 6 switches possession right away: say so, so the switch does not look like a mistake.
+    if (!editing && possession.reason === 'pick6') {
+      return onOffense
+        ? 'Our interception return: switched to offense. Record the extra point here.'
+        : 'Pick 6 for the opponent: switched to defense. Record the extra point here.';
+    }
+    return onOffense ? 'Our team scored: record the extra point on offense.' : 'The opponent scored: record the extra point on defense.';
+  });
+
+  // Follow the log: the unit changes when a play is recorded, voided or edited, not on every poll.
+  let autoKey = '';
+  $effect(() => {
+    const last = plays[plays.length - 1];
+    const key = `${plays.length}:${last?.id ?? ''}:${JSON.stringify(last?.data ?? null)}:${editing ? 'edit' : ''}`;
+    if (key === autoKey) return;
+    autoKey = key;
+    if (!editing) unit = possession.unit;
+  });
+
+  // Defense accent applies to the whole page while capturing (dialogs and chips included).
+  $effect(() => {
+    document.body.dataset.unit = unit;
+    return () => { delete document.body.dataset.unit; };
+  });
   let ended = $derived(clock.ended);
 
   async function load() {
@@ -169,11 +191,13 @@
     }
     warnings = [];
     const data = toPlayData(ev.draft, ctx);
+    // The unit may switch while the record is loaded, so clear the draft that was saved.
+    const savedUnit = unit;
     if (editing) await record({ kind: 'edit', replaces_id: editing.id, data });
     else await record({ kind: 'play', data });
     editing = null;
     showErrors = false;
-    drafts[unit] = clearedDraft($state.snapshot(drafts[unit]) as Draft, ctx);
+    drafts[savedUnit] = clearedDraft($state.snapshot(drafts[savedUnit]) as Draft, ctx);
     showToast('Saved');
   }
 
@@ -270,7 +294,7 @@
         <div class="banner warn">No game day roster set for this game yet. <a href={href(`setup/${gameId}`)}>Set roster</a></div>
     {/if}
 
-    <div class="event-frame" class:editing={!!editing} data-testid="event-frame">
+    <div class="event-frame" class:editing={!!editing} class:defense-mode={unit === 'defense'} data-testid="event-frame">
     <div class="card capture-form">
       <div class="cap-head">
         <span class="team own">{names.own.split(' ').at(-1)}</span>

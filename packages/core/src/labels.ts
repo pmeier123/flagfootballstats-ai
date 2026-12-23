@@ -57,7 +57,7 @@ export const OPTION_LABELS: Record<string, string> = {
   '2xp_prevented': '2 XP prevented',
   xp_retry: 'XP retry',
   illegal_contact: 'Illegal contact',
-  screening_bb: 'Screening / BB',
+  screening_bb: 'Abschirmen / BB',
   false_start: 'False start',
   flag_guarding_jumping: 'Flag guarding / jumping',
   unsporting: 'Unsportsmanlike conduct',

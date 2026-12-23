@@ -1,9 +1,12 @@
-import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { existsSync, readFileSync } from 'node:fs';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { buildLegacyCsvs, buildLegacyImport, parseCsv, type Player } from './index.js';
 
+// The legacy CSVs are local fixtures (not committed); the suite is skipped when they are absent, e.g. in CI.
 const DOCS = new URL('../../../docs/', import.meta.url);
-const read = (name: string) => readFileSync(new URL(`DFFL_2026_06_13_Mainz_Baden_Duisburg - ${name}.csv`, DOCS), 'utf8');
+const fixture = (name: string) => new URL(`DFFL_2026_06_13_Mainz_Baden_Duisburg - ${name}.csv`, DOCS);
+const hasFixtures = ['offense', 'defense', 'comments'].every((name) => existsSync(fixture(name)));
+const read = (name: string) => readFileSync(fixture(name), 'utf8');
 
 /** Raw records (header included), keeping blank header columns. */
 function records(src: string): string[][] {
@@ -52,16 +55,26 @@ function playersFromLegacy(offense: string, defense: string): Player[] {
   return [...byNumber.entries()].map(([number, name]) => ({ id: `p-${number}`, number, name, active: true, updated_at: 0 }));
 }
 
-describe('legacy export round trip (legacy CSV -> import -> export)', () => {
-  const offense = read('offense');
-  const defense = read('defense');
-  const comments = read('comments');
-  const players = playersFromLegacy(offense, defense);
-  const { report, bundle } = buildLegacyImport({
-    offense: parseCsv(offense), defense: parseCsv(defense), comments: parseCsv(comments),
-    players, existingTeams: [], newToken: () => 'tok', now: 0
+describe.skipIf(!hasFixtures)('legacy export round trip (legacy CSV -> import -> export)', () => {
+  let offense: string;
+  let defense: string;
+  let comments: string;
+  let players: Player[];
+  let report: ReturnType<typeof buildLegacyImport>['report'];
+  let bundle: ReturnType<typeof buildLegacyImport>['bundle'];
+  let exported: ReturnType<typeof buildLegacyCsvs>;
+
+  beforeAll(() => {
+    offense = read('offense');
+    defense = read('defense');
+    comments = read('comments');
+    players = playersFromLegacy(offense, defense);
+    ({ report, bundle } = buildLegacyImport({
+      offense: parseCsv(offense), defense: parseCsv(defense), comments: parseCsv(comments),
+      players, existingTeams: [], newToken: () => 'tok', now: 0
+    }));
+    exported = buildLegacyCsvs({ games: bundle.games, events: bundle.events, players, teams: bundle.teams });
   });
-  const exported = buildLegacyCsvs({ games: bundle.games, events: bundle.events, players, teams: bundle.teams });
 
   it('imports all legacy rows without unresolved references', () => {
     expect(report.canImport).toBe(true);

@@ -296,11 +296,6 @@
 
     <div class="event-frame" class:editing={!!editing} class:defense-mode={unit === 'defense'} data-testid="event-frame">
     <div class="card capture-form">
-      <div class="cap-head">
-        <span class="team own">{names.own.split(' ').at(-1)}</span>
-        <span class="score" data-testid="score">{score.own} : {score.opp}</span>
-        <span class="team opp">{names.opp.split(' ').at(-1)}</span>
-      </div>
       {#if app.sync.state === 'error'}<div class="small err" data-testid="sync-message">{app.sync.message}</div>{/if}
 
       <div class="row between nowrap">
@@ -323,7 +318,6 @@
     </div>
 
     <div class="card capture-form lineup-card" data-testid="lineup-card">
-      <h3 class="lineup-title">Lineup</h3>
       <div class="field-row" class:invalid={showErrors && evaluation.errors.lineup} data-testid="lineup">
         <div class="flabel">Players {evaluation.draft.lineup.length ? `(${evaluation.draft.lineup.length})` : ''}</div>
         <div class="fctl">
@@ -377,6 +371,14 @@
       {#each comments.slice(-3).reverse() as c (c.id)}
         <div class="small muted">{time(c.client_ts)} · {c.text}</div>
       {/each}
+    </div>
+
+    <div class="card cap-score-card">
+      <div class="cap-head">
+        <span class="team own">{names.own.split(' ').at(-1)}</span>
+        <span class="score" data-testid="score">{score.own} : {score.opp}</span>
+        <span class="team opp">{names.opp.split(' ').at(-1)}</span>
+      </div>
     </div>
 
     <div class="card">

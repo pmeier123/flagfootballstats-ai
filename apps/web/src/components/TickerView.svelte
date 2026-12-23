@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import {
-    filterTickerEntries, periodLabel, type Highlight, type PlayerLookup, type TickerEntry, type TickerFilter, type TickerModel
+    filterTickerEntries, type Highlight, type PlayerLookup, type TickerEntry, type TickerFilter, type TickerModel
   } from '@ffs/core';
 
   let {
@@ -85,8 +85,7 @@
     <div class="teams"><b>{ownName}</b><span class="score" data-testid="ticker-score">{model.score.own} : {model.score.opp}</span><b>{oppName}</b></div>
     <div class="small">
       {#if status === 'live'}<span class="live-dot"></span>LIVE{:else if status === 'finished'}Beendet{:else}Noch nicht gestartet{/if}
-      · {model.clock.halftime && model.clock.atBreak ? 'Halbzeit' : model.clock.ended ? 'Spielende' : model.periodLabel}
-      {#if model.clock.atBreak && !model.clock.halftime} (Pause){/if}
+      {#if model.clock.ended}· Spielende{/if}
     </div>
     <div class="small muted" class:stale>
       {#if stale}Verbindung gestört, Daten evtl. veraltet. {/if}{#if ago !== null}Aktualisiert vor {ago} s{/if}
@@ -131,7 +130,6 @@
 
   <div data-testid="feed">
     {#each groups as g (g.key)}
-      <div class="divider">{periodLabel(g.period)} · Drive {g.drive}</div>
       {#each g.entries as e (e.id)}
         <article class="entry {e.unit}" class:hl={!!e.highlight} class:big={e.highlight && BIG.has(e.highlight)} data-testid="entry">
           <div class="meta">
